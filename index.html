@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AI Gamified Study Planner</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+body {
+  font-family: Arial;
+  padding: 20px;
+  background: #0f2f2f;
+  color: white;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #1b4d4d;
+  padding: 10px;
+  border-radius: 10px;
+}
+
+section {
+  margin: 20px 0;
+  padding: 15px;
+  background: #1b4d4d;
+  border-radius: 10px;
+}
+
+h1, h2 {
+  color: #a8e6cf;
+}
+
+button {
+  margin-top: 10px;
+  padding: 8px;
+  border: none;
+  border-radius: 5px;
+  background: #2e8b57;
+  color: white;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #3cb371;
+}
+
+input {
+  margin: 5px;
+  padding: 6px;
+  border-radius: 5px;
+  border: none;
+}
+
+/* Login */
+#loginPage {
+  max-width: 300px;
+  margin: auto;
+  margin-top: 100px;
+  text-align: center;
+  background: #1b4d4d;
+  padding: 20px;
+  border-radius: 10px;
+}
+
+/* Mobile */
+@media(max-width:600px){
+  body { font-size: 14px; }
+}
+</style>
+
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div id="loginPage">
+  <h2>🔐 Login</h2>
+  <input id="username" placeholder="Username"><br>
+  <input id="password" type="password" placeholder="Password"><br>
+  <button onclick="signup()">Signup</button>
+  <button onclick="login()">Login</button>
+</div>
+
+<!-- MAIN -->
+<div id="mainPage" style="display:none;">
+
+<header>
+  <h1>🌿 AI Smart Study Planner</h1>
+  <button onclick="logout()">Logout</button>
+</header>
+
+<section>
+  <h2>🤖 AI Timetable</h2>
+  <input id="subject" placeholder="Subject">
+  <input id="difficulty" placeholder="easy/medium/hard">
+  <input id="hours" type="number" placeholder="Hours">
+  <button onclick="generatePlan()">Generate</button>
+  <ul id="timetable"></ul>
+</section>
+
+<section>
+  <h2>📅 Tasks</h2>
+  <input id="taskInput" placeholder="Task">
+  <button onclick="addTask()">Add</button>
+  <ul id="taskList"></ul>
+</section>
+
+<section>
+  <h2>📊 Dashboard</h2>
+  <p>XP: <span id="xp">0</span></p>
+  <p>🔥 Streak: <span id="streak">0</span></p>
+  <canvas id="chart"></canvas>
+</section>
+
+<button onclick="downloadPDF()">Download PDF</button>
+
+</div>
+
+<script>
+// LOGIN SYSTEM
+function signup(){
+  let u = username.value;
+  let p = password.value;
+  localStorage.setItem("user", u);
+  localStorage.setItem("pass", p);
+  alert("Signup successful");
+}
+
+function login(){
+  if(username.value === localStorage.getItem("user") &&
+     password.value === localStorage.getItem("pass")){
+    loginPage.style.display = "none";
+    mainPage.style.display = "block";
+  } else {
+    alert("Wrong details");
+  }
+}
+
+function logout(){
+  mainPage.style.display = "none";
+  loginPage.style.display = "block";
+}
+
+// DATA
+let xp = 0;
+let streak = 0;
+let studyData = [];
+
+// AI PLAN
+function generatePlan(){
+  let s = subject.value;
+  let d = difficulty.value.toLowerCase();
+  let h = parseFloat(hours.value);
+
+  if(!s || !d || !h) return alert("Fill all");
+
+  if(d === "hard") h *= 1.5;
+  if(d === "easy") h *= 0.7;
+
+  let plan = `${s} - ${h.toFixed(1)} hrs`;
+  let li = document.createElement("li");
+  li.textContent = plan;
+  timetable.appendChild(li);
+
+  studyData.push(h);
+  updateChart();
+}
+
+// TASKS
+function addTask(){
+  let t = taskInput.value;
+  if(!t) return;
+
+  let li = document.createElement("li");
+  li.textContent = t;
+
+  li.onclick = function(){
+    li.style.textDecoration = "line-through";
+    xp += 10;
+    streak++;
+    xpSpan.textContent = xp;
+    streakSpan.textContent = streak;
+  };
+
+  taskList.appendChild(li);
+  taskInput.value = "";
+}
+
+// CHART
+let ctx = document.getElementById('chart').getContext('2d');
+let chart = new Chart(ctx, {
+  type: 'bar',
+  data: { labels: [], datasets: [{ label: 'Study Hours', data: [] }] }
+});
+
+function updateChart(){
+  chart.data.labels.push("Day " + (chart.data.labels.length+1));
+  chart.data.datasets[0].data = studyData;
+  chart.update();
+}
+
+// PDF
+function downloadPDF(){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+
+  doc.text("Study Plan", 10, 10);
+
+  let items = document.querySelectorAll("#timetable li");
+  let y = 20;
+
+  items.forEach(i=>{
+    doc.text(i.textContent, 10, y);
+    y+=10;
+  });
+
+  doc.save("timetable.pdf");
+}
+</script>
+
+</body>
+</html>
